@@ -175,7 +175,7 @@ const Home = () => {
           <div className="absolute inset-0 bg-gradient-to-t from-ink via-transparent to-black/40" />
         </motion.div>
 
-        <div className="relative max-w-[1400px] mx-auto px-5 md:px-8 w-full pt-36 pb-12 xl:pt-32">
+        <div className="relative max-w-[1400px] mx-auto px-5 md:px-8 w-full pt-40 pb-12 md:pt-44">
           <div className="xl:grid xl:grid-cols-[1fr_400px] xl:items-end xl:gap-12">
           <div>
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
