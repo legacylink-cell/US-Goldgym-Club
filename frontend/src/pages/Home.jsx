@@ -4,6 +4,8 @@ import { motion, AnimatePresence, useScroll, useTransform } from "framer-motion"
 import { ArrowUpRight, Phone, MapPin, Star, Instagram, Flame } from "lucide-react";
 import { MagneticButton } from "@/components/common/MagneticButton";
 import { Reveal, SectionHeading } from "@/components/common/Reveal";
+import { ProgramFinder } from "@/components/common/ProgramFinder";
+import { QuickLinksBar } from "@/components/common/QuickLinksBar";
 import { IMG, PROGRAM_TILES, TESTIMONIALS, BUSINESS } from "@/data/site";
 import api from "@/lib/api";
 
@@ -173,7 +175,9 @@ const Home = () => {
           <div className="absolute inset-0 bg-gradient-to-t from-ink via-transparent to-black/40" />
         </motion.div>
 
-        <div className="relative max-w-[1400px] mx-auto px-5 md:px-8 w-full pt-24">
+        <div className="relative max-w-[1400px] mx-auto px-5 md:px-8 w-full pt-36 pb-12 xl:pt-32">
+          <div className="xl:grid xl:grid-cols-[1fr_400px] xl:items-end xl:gap-12">
+          <div>
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}
             className="inline-flex items-center gap-2 border border-lime/40 bg-lime/10 px-4 py-2 mb-6">
             <span className="w-2 h-2 bg-lime rounded-full animate-pulse" />
@@ -182,7 +186,7 @@ const Home = () => {
 
           <motion.h1
             initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.1 }}
-            className="font-display text-6xl sm:text-7xl md:text-8xl lg:text-[8.5rem] uppercase text-white leading-[0.85] max-w-5xl"
+            className="font-display text-6xl sm:text-7xl md:text-8xl lg:text-[7.5rem] uppercase text-white leading-[0.85] max-w-5xl"
           >
             Flip. Fly.<br /><span className="text-lime">Find</span> your<br />greatness.
           </motion.h1>
@@ -197,15 +201,16 @@ const Home = () => {
 
           <motion.div
             initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.35 }}
-            className="mt-9 grid grid-cols-1 sm:flex sm:flex-wrap gap-3 sm:gap-4"
+            className="mt-9 grid grid-cols-2 sm:flex sm:flex-wrap gap-3 sm:gap-4"
           >
-            <MagneticButton as="link" to="/contact" variant="lime" data-testid="hero-book-trial">
+            <MagneticButton as="link" to="/contact" variant="lime" className="col-span-2" data-testid="hero-book-trial">
               Book Free Trial <ArrowUpRight className="w-5 h-5" />
             </MagneticButton>
             <MagneticButton
               as="a"
               href="#programs"
               variant="outline"
+              className="px-2 text-sm"
               data-testid="hero-explore"
               onClick={(e) => {
                 e.preventDefault();
@@ -214,7 +219,20 @@ const Home = () => {
             >
               Explore Programs
             </MagneticButton>
+            <MagneticButton as="link" to="/class-schedule" variant="outline" className="px-2 text-sm" data-testid="hero-class-schedule">
+              Class Schedule
+            </MagneticButton>
           </motion.div>
+          </div>
+
+          <motion.div
+            initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.45 }}
+            className="mt-8 xl:mt-0 max-w-xl xl:max-w-none space-y-4"
+          >
+            <QuickLinksBar />
+            <ProgramFinder />
+          </motion.div>
+          </div>
         </div>
       </section>
 
