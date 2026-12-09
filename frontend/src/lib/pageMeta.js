@@ -50,6 +50,11 @@ export const PAGE_META = {
     description:
       "Open gym, skill clinics and parents' night out events at our Roanoke, TX gym, giving kids a fun night out and parents a few hours free. See upcoming dates.",
   },
+  "/class-schedule": {
+    title: "Weekly Class Schedule - Gymnastics & Cheer | U.S. Gold",
+    description:
+      "Weekly gymnastics, preschool, boys and cheer tumble class times at U.S. Gold in Roanoke, TX. Filter by program, see tuition and book a free trial class.",
+  },
   "/calendar": {
     title: "Class Calendar, Events & Closures | U.S. Gold",
     description:

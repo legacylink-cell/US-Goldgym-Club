@@ -91,6 +91,7 @@ export const NAV_LINKS = [
   {
     label: "Programs",
     children: [
+      { label: "Class Schedule", to: "/class-schedule" },
       { label: "Preschool", to: "/preschool" },
       { label: "Recreational", to: "/recreational" },
       { label: "Competitive", to: "/competitive" },

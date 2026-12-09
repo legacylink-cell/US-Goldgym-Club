@@ -104,6 +104,7 @@ const BREADCRUMB_LABELS = {
   "/camps": "Camps",
   "/birthday-parties": "Birthday Parties",
   "/special-events": "Special Events",
+  "/class-schedule": "Class Schedule",
   "/calendar": "Calendar",
   "/college-recruits": "College Recruits",
   "/careers": "Careers",

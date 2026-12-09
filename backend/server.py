@@ -18,6 +18,8 @@ import bcrypt
 from urllib.parse import urlparse
 import secrets
 import re
+import csv
+import io
 import html as html_lib
 import bleach
 import httpx
@@ -599,6 +601,82 @@ async def gcal_events(months_back: int = 2, months_ahead: int = 10):
         })
     out.sort(key=lambda e: (e["date"], e["time"]))
     return out
+
+
+# Weekly class schedule, edited by staff in a Google Sheet shared as "Anyone with the link - Viewer".
+# Columns: Day | Time | Class | Note. Leave the link empty to use the schedule built into the site.
+CLASS_SCHEDULE_SHEET_URL = ""
+_WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+_sheet_cache: dict = {"fetched_at": None, "days": None}
+
+
+def _sheet_csv_url(link: str) -> str:
+    m = re.search(r"/spreadsheets/d/([a-zA-Z0-9_-]+)", link)
+    gid = re.search(r"[#?&]gid=(\d+)", link)
+    return f"https://docs.google.com/spreadsheets/d/{m.group(1)}/export?format=csv&gid={gid.group(1) if gid else 0}"
+
+
+def _parse_schedule(text: str) -> list:
+    rows = list(csv.reader(io.StringIO(text)))
+    if not rows:
+        return []
+    head = [h.strip().lower() for h in rows[0]]
+    col = lambda name: head.index(name) if name in head else None
+    i_day, i_time, i_cls, i_note = col("day"), col("time"), col("class"), col("note")
+    if None in (i_day, i_time, i_cls):
+        raise ValueError("Sheet needs Day, Time and Class columns")
+    by_day: dict = {}
+    for r in rows[1:]:
+        cell = lambda i: (r[i].strip() if i is not None and i < len(r) else "")
+        day = next((d for d in _WEEK if cell(i_day).lower()[:3] == d.lower()[:3]), None)
+        name, raw_time = cell(i_cls), cell(i_time)
+        if not day or not name or not raw_time:
+            continue
+        tm = re.match(r"^\s*(\d{1,2}(?::\d{2})?)\s*([ap])?\.?\s*m?\.?\s*$", raw_time, re.I)
+        if not tm:
+            continue
+        t = tm.group(1) if ":" in tm.group(1) else f"{tm.group(1)}:00"
+        ampm = (tm.group(2) or ("a" if day == "Saturday" else "p")).lower() + "m"
+        hour = int(t.split(":")[0]) % 12 + (12 if ampm == "pm" else 0)
+        cls = {"time": t, "ampm": ampm, "name": name, "_sort": hour * 60 + int(t.split(":")[1])}
+        if cell(i_note):
+            cls["note"] = cell(i_note)
+        by_day.setdefault(day, []).append(cls)
+    days = []
+    for d in _WEEK:
+        if d in by_day:
+            classes = sorted(by_day[d], key=lambda c: c["_sort"])
+            for c in classes:
+                c.pop("_sort")
+            days.append({"day": d, "short": d[:3], "classes": classes})
+    return days
+
+
+@api_router.get("/class-schedule")
+async def class_schedule():
+    """Weekly schedule from the staff Google Sheet; source 'builtin' tells the site to use its own copy."""
+    if not CLASS_SCHEDULE_SHEET_URL:
+        return {"source": "builtin", "days": []}
+    now = datetime.now(timezone.utc)
+    fetched = _sheet_cache["fetched_at"]
+    if fetched and (now - fetched).total_seconds() < 60 and _sheet_cache["days"]:
+        return {"source": "sheet", "days": _sheet_cache["days"]}
+    try:
+        async with httpx.AsyncClient(timeout=15, follow_redirects=True) as c:
+            r = await c.get(_sheet_csv_url(CLASS_SCHEDULE_SHEET_URL))
+        r.raise_for_status()
+        if "text/csv" not in r.headers.get("content-type", ""):
+            raise ValueError("Sheet is not shared as 'Anyone with the link'")
+        days = _parse_schedule(r.content.decode("utf-8-sig"))
+        if not days:
+            raise ValueError("Sheet has no class rows")
+    except Exception as exc:
+        logger.warning("Class schedule sheet fetch failed: %s", exc)
+        if _sheet_cache["days"]:
+            return {"source": "sheet", "days": _sheet_cache["days"]}
+        return {"source": "builtin", "days": []}
+    _sheet_cache.update({"fetched_at": now, "days": days})
+    return {"source": "sheet", "days": days}
 
 
 

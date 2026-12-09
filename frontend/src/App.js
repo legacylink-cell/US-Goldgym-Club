@@ -16,6 +16,7 @@ const Cheer = lazy(() => import("@/pages/Cheer"));
 const Camps = lazy(() => import("@/pages/Camps"));
 const SpecialEvents = lazy(() => import("@/pages/SpecialEvents"));
 const CalendarPage = lazy(() => import("@/pages/CalendarPage"));
+const ClassSchedulePage = lazy(() => import("@/pages/ClassSchedulePage"));
 const BirthdayParties = lazy(() => import("@/pages/BirthdayParties"));
 const CollegeRecruits = lazy(() => import("@/pages/CollegeRecruits"));
 const Contact = lazy(() => import("@/pages/Contact"));
@@ -63,6 +64,7 @@ function App() {
               <Route path="/camps" element={<Camps />} />
               <Route path="/special-events" element={<SpecialEvents />} />
               <Route path="/calendar" element={<CalendarPage />} />
+              <Route path="/class-schedule" element={<ClassSchedulePage />} />
               <Route path="/birthday-parties" element={<BirthdayParties />} />
               <Route path="/college-recruits" element={<CollegeRecruits />} />
               <Route path="/careers" element={<Careers />} />

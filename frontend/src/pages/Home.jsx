@@ -337,7 +337,7 @@ const Home = () => {
               </div>
             </div>
             <div className="mt-8">
-              <MagneticButton as="link" to="/calendar" variant="dark" data-testid="home-view-calendar">View Live Schedule</MagneticButton>
+              <MagneticButton as="link" to="/class-schedule" variant="dark" data-testid="home-view-calendar">View Class Schedule</MagneticButton>
             </div>
           </Reveal>
           <Reveal delay={0.1}>

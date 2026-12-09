@@ -854,3 +854,10 @@ bar top 796), scrollable day-tab strip, and 46px main CTAs. Three real issues we
   h1 width 896px early == 896px settled, i.e. NO reflow. Regression: /calendar, /recreational, /contact
   all h1 Anton + body Inter, 1 h1 each, zero console errors. Build still prerenders 13/13 routes and
   every route HTML carries the font preloads + fonts.css.
+
+## 2026-12-09 - Class Schedule page + Google Sheet source
+- New public route /class-schedule (ClassSchedulePage.jsx): weekly schedule + class levels. Added as first item in Programs dropdown, footer, sitemap, llms.txt, pageMeta/pageSchema (14 prerendered routes).
+- Calendar page no longer embeds the schedule; shows a "Looking for class times?" link card. Home "View Class Schedule" button -> /class-schedule.
+- Backend GET /api/class-schedule reads a Google Sheet (CSV export, cols Day|Time|Class|Note, shared "Anyone with link - Viewer"), 60s cache, falls back to built-in FALL_SCHEDULE (site.js) when CLASS_SCHEDULE_SHEET_URL constant in server.py is empty or fetch fails.
+- PENDING: user must create the sheet (template at /class-schedule-template.csv) and send the share link; then set CLASS_SCHEDULE_SHEET_URL in server.py.
+- staff@ mailbox password changed by user -> SMTP_PASSWORD (live slot) must be updated via secure card, then republish.

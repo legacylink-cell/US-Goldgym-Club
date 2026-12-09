@@ -15,6 +15,7 @@
 - [Camps](https://usgoldgymclub.com/camps): School-break and summer camps.
 - [Birthday Parties](https://usgoldgymclub.com/birthday-parties): Private gym birthday party packages.
 - [Special Events](https://usgoldgymclub.com/special-events): Parents' night out, clinics, and open gyms.
+- [Class Schedule](https://usgoldgymclub.com/class-schedule): Weekly class days and times for every program.
 - [Calendar](https://usgoldgymclub.com/calendar): Upcoming gym events and closures.
 - [Contact & Free Trial](https://usgoldgymclub.com/contact): Book a free trial class or ask a question.
 

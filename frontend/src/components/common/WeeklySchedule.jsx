@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Clock, Phone, FileDown } from "lucide-react";
+import api from "@/lib/api";
 import { FALL_SCHEDULE, BUSINESS, PDFS } from "@/data/site";
 
 const CATEGORIES = [
@@ -31,7 +32,7 @@ const ClassPill = ({ cls, morning }) => {
     >
       <div className="flex items-baseline gap-2">
         <span className="font-display text-lg text-white leading-none tabular-nums">{cls.time}</span>
-        <span className="text-white/35 text-[10px] uppercase font-bold">{morning ? "am" : "pm"}</span>
+        <span className="text-white/35 text-[10px] uppercase font-bold">{cls.ampm || (morning ? "am" : "pm")}</span>
       </div>
       <div className={`text-sm font-bold mt-1 leading-tight ${cat.text}`}>{cls.name}</div>
       <div className="text-white/40 text-xs uppercase tracking-wide font-bold mt-1">
@@ -44,15 +45,28 @@ const ClassPill = ({ cls, morning }) => {
 
 export const WeeklySchedule = () => {
   const [cat, setCat] = useState("all");
+  const [schedule, setSchedule] = useState(FALL_SCHEDULE.days);
   const [activeDay, setActiveDay] = useState(FALL_SCHEDULE.days[0].day);
+
+  useEffect(() => {
+    api
+      .get("/class-schedule")
+      .then(({ data }) => {
+        if (data.source === "sheet" && data.days.length) {
+          setSchedule(data.days);
+          setActiveDay(data.days[0].day);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const days = useMemo(
     () =>
-      FALL_SCHEDULE.days.map((d) => ({
+      schedule.map((d) => ({
         ...d,
         shown: cat === "all" ? d.classes : d.classes.filter((c) => categoryOf(c.name) === cat),
       })),
-    [cat]
+    [cat, schedule]
   );
 
   const total = days.reduce((sum, d) => sum + d.shown.length, 0);
@@ -131,7 +145,11 @@ export const WeeklySchedule = () => {
       </div>
 
       {/* Desktop: full week grid */}
-      <div className="hidden md:grid grid-cols-6 gap-3" data-testid="schedule-grid">
+      <div
+        className="hidden md:grid gap-3"
+        style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}
+        data-testid="schedule-grid"
+      >
         {days.map((d) => (
           <div key={d.day} className="min-w-0">
             <div className="border-b border-white/15 pb-2 mb-3">

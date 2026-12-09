@@ -3,9 +3,8 @@ import dayjs from "dayjs";
 import { Link } from "react-router-dom";
 import api from "@/lib/api";
 import { PageHero } from "@/components/common/PageHero";
-import { ClassSchedule } from "@/components/common/ClassSchedule";
 import { IMG, EVENT_CATEGORIES, BUSINESS } from "@/data/site";
-import { ChevronLeft, ChevronRight, Clock, MapPin, Phone, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clock, MapPin, Phone, X, ArrowUpRight } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -198,7 +197,20 @@ const CalendarPage = () => {
           </div>
 
           <div className="mt-16 pt-12 border-t border-white/10">
-            <ClassSchedule />
+            <Link
+              to="/class-schedule"
+              className="group flex flex-col md:flex-row md:items-center justify-between gap-4 border border-white/15 bg-white/[0.03] p-6 md:p-8 hover:border-lime transition-colors"
+              data-testid="calendar-to-class-schedule"
+            >
+              <div>
+                <div className="text-pinklt text-xs uppercase tracking-[0.25em] font-bold mb-2">Weekly classes</div>
+                <div className="font-display text-3xl md:text-4xl uppercase text-white leading-none">Looking for class times?</div>
+                <p className="text-white/60 mt-2">See every weekly class by day and time on our Class Schedule page.</p>
+              </div>
+              <span className="inline-flex items-center gap-2 bg-lime text-ink font-bold px-5 py-3 text-sm self-start md:self-auto group-hover:bg-white transition-colors">
+                View class schedule <ArrowUpRight className="w-4 h-4" />
+              </span>
+            </Link>
           </div>
         </div>
       </section>
