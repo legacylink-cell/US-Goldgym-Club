@@ -1,0 +1,23 @@
+{
+  "summary": "Frontend-only test of the homepage hero additions (hero buttons, QuickLinksBar, ProgramFinder), the /class-schedule page, the Programs nav dropdown, the mobile menu and the /calendar link card. Tested on desktop (1920x1080) and mobile (390x844). All requested checks passed. No console errors or page errors on /, /class-schedule or /calendar. No forms were submitted.",
+  "backend_issues": {"critical": [], "minor": []},
+  "frontend_issues": {
+    "ui_bugs": [],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Home hero, mobile 390px", "issues": ["The dismissible 'Fresh look in progress' announcement banner (bottom at about y=187) covers the top edge of the 'Now enrolling - Roanoke, TX' badge (top at y=180) by about 7px. Cosmetic only. Possible fix: give the hero a little more top padding on mobile while the banner is shown."]}
+    ]
+  },
+  "test_report_links": [],
+  "action_items": ["Optional: fix the small overlap between the announcement banner and the hero badge on mobile"],
+  "critical_code_review_comments": [
+    "QuickLinksBar and the Programs nav dropdown each keep their own hardcoded list of program links (data/site.js has the nav list). Consider using one shared list so they stay in sync.",
+    "The ProgramFinder 'Boys Sport' result links to /preschool. That matches the current site layout, but an anchor would point users to the exact section."
+  ],
+  "updated_files": [],
+  "success_rate": {"backend": "N/A (skipped)", "frontend": "100%"},
+  "seed_data_creation": "None",
+  "retest_needed": false,
+  "should_main_agent_self_test": false,
+  "context_for_next_testing_agent": "Results: hero-book-trial goes to /contact. hero-explore smooth-scrolls to #programs, which ends up 112px from the top. hero-class-schedule goes to /class-schedule. All 6 quick-link-* links go to the correct routes and land at scrollY 0. Finder tabs show the expected programs and links: tots shows Preschool; preschool shows Preschool and Boys Sport; six-up shows /recreational, /cheer and /competitive. finder-schedule-link goes to /class-schedule. The Programs dropdown opens on click (Radix), not hover; Class Schedule is its first item (nav-link-/class-schedule). Mobile menu item m-nav-/class-schedule works and the menu closes after navigating. Mobile: no horizontal overflow on any of the 3 pages. Quick links sit at y=712-758, so they are visible on the first screen. The quick links bar scrolls sideways on purpose (scrollWidth 841). Age tabs are one line each (42px high, no overflow). The /class-schedule day tabs and filters work (Thu: 15 classes, Thu+Preschool: 1). /calendar has calendar-to-class-schedule and no weekly-schedule."
+}

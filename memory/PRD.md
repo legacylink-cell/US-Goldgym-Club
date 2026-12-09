@@ -861,3 +861,9 @@ bar top 796), scrollable day-tab strip, and 46px main CTAs. Three real issues we
 - Backend GET /api/class-schedule reads a Google Sheet (CSV export, cols Day|Time|Class|Note, shared "Anyone with link - Viewer"), 60s cache, falls back to built-in FALL_SCHEDULE (site.js) when CLASS_SCHEDULE_SHEET_URL constant in server.py is empty or fetch fails.
 - PENDING: user must create the sheet (template at /class-schedule-template.csv) and send the share link; then set CLASS_SCHEDULE_SHEET_URL in server.py.
 - staff@ mailbox password changed by user -> SMTP_PASSWORD (live slot) must be updated via secure card, then republish.
+
+## 2026-12-09 - Homepage program discovery
+- Hero: added "Class Schedule" button beside Explore Programs (mobile: Book Free Trial full width + 2-col below).
+- New QuickLinksBar.jsx (Class Schedule + 5 programs) and ProgramFinder.jsx (age picker: Walking-3 / 3-5 / 6 & up -> matching programs + schedule link). On xl they sit in a right column of the hero; stacked below buttons on smaller screens. H1 lg size reduced 8.5rem -> 7.5rem.
+- Tested iteration_16: all passed. Known cosmetic: announcement banner overlaps hero badge ~7px on mobile.
+- SMTP_PASSWORD saved (test+live) but Microsoft rejected login (535 5.7.139) - user to re-check password / MFA app password.
