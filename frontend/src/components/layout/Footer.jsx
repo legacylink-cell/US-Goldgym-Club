@@ -100,7 +100,7 @@ export const Footer = () => (
         <span>© {new Date().getFullYear()} {BUSINESS.name}. All rights reserved.</span>
         <span>Roanoke, TX • Serving Roanoke &amp; surrounding towns</span>
         <span>
-          Designed by{" "}
+          Powered by{" "}
           <a href="https://mozeid.com/" target="_blank" rel="noreferrer" className="text-pinklt hover:text-white transition-colors font-bold" data-testid="footer-credit">Mo Studio</a>
         </span>
       </div>
