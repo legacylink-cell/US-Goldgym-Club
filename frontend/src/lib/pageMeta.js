@@ -31,9 +31,9 @@ export const PAGE_META = {
       "Competitive gymnastics teams in Roanoke, TX with year-round training, meet schedules and tryout details for DFW athletes ready to compete. Ask about tryouts.",
   },
   "/cheer": {
-    title: "Cheer Classes & Competitive Cheer Teams | U.S. Gold",
+    title: "Cheer Tumble Classes in Roanoke, TX | U.S. Gold",
     description:
-      "Cheer tumbling classes and competitive cheer teams in Roanoke, TX, teaching jumps, standing tumbling and running passes at every level. Book a free trial.",
+      "Cheer tumble classes in Roanoke, TX for every level - jumps, standing tumbling and running passes taught with proper progressions. Book a free trial.",
   },
   "/camps": {
     title: "Gymnastics Summer & School Break Camps | U.S. Gold",

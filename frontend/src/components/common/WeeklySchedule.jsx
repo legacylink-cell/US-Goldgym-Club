@@ -14,17 +14,22 @@ const CATEGORIES = [
 const categoryOf = (name) => {
   if (name.startsWith("Cheer")) return "cheer_tumble";
   if (name.startsWith("Boys")) return "boys";
-  if (name.startsWith("Gym")) return "preschool";
+  if (/^(Gym|Tots|Young)/.test(name)) return "preschool";
   return "recreational";
 };
 
-// Length and price are published per class type in the PDF footnotes.
-const detailOf = (name) =>
-  name === "Advanced" ? { length: "85 min", price: "$120/mo" } : { length: "55 min", price: "$90/mo" };
+const detailOf = (name) => {
+  if (name === "Advanced") return { length: "85 min", price: "$120/mo" };
+  if (/^(Tots|Young)/.test(name)) return { length: "30 min", price: "$75/mo" };
+  if (/^Gym (I|II)$/.test(name)) return { length: "45 min", price: "$90/mo" };
+  return { length: "55 min", price: "$90/mo" };
+};
 
 const ClassPill = ({ cls, morning }) => {
   const cat = CATEGORIES.find((c) => c.key === categoryOf(cls.name));
-  const { length, price } = detailOf(cls.name);
+  const base = detailOf(cls.name);
+  const length = cls.length || base.length;
+  const price = cls.price || base.price;
   return (
     <div
       className={`border-l-2 ${cat.border} bg-white/[0.04] hover:bg-white/[0.07] transition-colors px-3 py-2.5`}
@@ -77,9 +82,9 @@ export const WeeklySchedule = () => {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
         <div>
           <div className="text-pinklt text-xs uppercase tracking-[0.25em] font-bold mb-2">
-            {FALL_SCHEDULE.term} &middot; {total} weekly classes
+            {FALL_SCHEDULE.term && <>{FALL_SCHEDULE.term} &middot; </>}{total} weekly classes
           </div>
-          <h2 className="font-display text-3xl md:text-4xl uppercase text-white leading-none">Weekly schedule</h2>
+          <h2 className="font-display text-3xl md:text-4xl uppercase text-white leading-none">Class schedule</h2>
         </div>
         <div className="flex flex-wrap gap-3">
           <a
@@ -171,7 +176,7 @@ export const WeeklySchedule = () => {
         <div className="flex items-center gap-2 text-white/80 text-xs uppercase tracking-[0.2em] font-bold mb-4">
           <Clock className="w-4 h-4" /> Tuition &amp; registration
         </div>
-        <div className="grid md:grid-cols-3 gap-4">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {FALL_SCHEDULE.rates.map((r) => (
             <div key={r.label} className="border-l-2 border-lime/60 pl-4">
               <div className="font-display text-2xl text-white leading-none">{r.price}</div>

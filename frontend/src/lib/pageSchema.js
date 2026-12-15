@@ -100,7 +100,7 @@ const BREADCRUMB_LABELS = {
   "/preschool": "Preschool Gymnastics",
   "/recreational": "Recreational Gymnastics",
   "/competitive": "Competitive Team",
-  "/cheer": "Cheer",
+  "/cheer": "Cheer Tumble",
   "/camps": "Camps",
   "/birthday-parties": "Birthday Parties",
   "/special-events": "Special Events",
@@ -169,7 +169,7 @@ const programSchema = (pathname) => {
 
     case "/cheer":
       return itemList(
-        "Cheer Classes & Competitive Cheer Teams",
+        "Cheer Tumble Classes",
         CHEER_TRACKS.map((t) =>
           course({ name: t.name, description: t.blurb, path: "/cheer", ages: [5, 18] })
         )

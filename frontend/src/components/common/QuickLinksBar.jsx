@@ -5,7 +5,7 @@ const LINKS = [
   { label: "Preschool", to: "/preschool" },
   { label: "Recreational", to: "/recreational" },
   { label: "Competitive", to: "/competitive" },
-  { label: "Cheer", to: "/cheer" },
+  { label: "Cheer Tumble", to: "/cheer" },
   { label: "College Recruits", to: "/college-recruits" },
 ];
 

@@ -54,7 +54,7 @@ const buildClasses = () => {
       name: t.name,
       age: t.level,
       length: "",
-      desc: "Standing and running tumbling taught with proper progressions - a great add-on for all-star or school cheer.",
+      desc: "Standing and running tumbling taught with proper progressions - a great add-on for school or competitive cheer.",
     });
   });
   return rows;

@@ -606,7 +606,7 @@ async def gcal_events(months_back: int = 2, months_ahead: int = 10):
 
 
 # Weekly class schedule, edited by staff in a Google Sheet shared as "Anyone with the link - Viewer".
-# Columns: Day | Time | Class | Note. Leave the link empty to use the schedule built into the site.
+# Columns: Day | Time | Class | Note, plus optional Length | Price (otherwise set by class name). Leave the link empty to use the schedule built into the site.
 CLASS_SCHEDULE_SHEET_URL = ""
 _WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 _sheet_cache: dict = {"fetched_at": None, "days": None}
@@ -625,6 +625,7 @@ def _parse_schedule(text: str) -> list:
     head = [h.strip().lower() for h in rows[0]]
     col = lambda name: head.index(name) if name in head else None
     i_day, i_time, i_cls, i_note = col("day"), col("time"), col("class"), col("note")
+    i_len, i_price = col("length"), col("price")
     if None in (i_day, i_time, i_cls):
         raise ValueError("Sheet needs Day, Time and Class columns")
     by_day: dict = {}
@@ -641,8 +642,9 @@ def _parse_schedule(text: str) -> list:
         ampm = (tm.group(2) or ("a" if day == "Saturday" else "p")).lower() + "m"
         hour = int(t.split(":")[0]) % 12 + (12 if ampm == "pm" else 0)
         cls = {"time": t, "ampm": ampm, "name": name, "_sort": hour * 60 + int(t.split(":")[1])}
-        if cell(i_note):
-            cls["note"] = cell(i_note)
+        for key, idx in (("note", i_note), ("length", i_len), ("price", i_price)):
+            if cell(idx):
+                cls[key] = cell(idx)
         by_day.setdefault(day, []).append(cls)
     days = []
     for d in _WEEK:
