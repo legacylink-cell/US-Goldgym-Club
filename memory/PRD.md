@@ -873,3 +873,4 @@ bar top 796), scrollable day-tab strip, and 46px main CTAs. Three real issues we
 - FALL_SCHEDULE.days replaced from user PDF "Class Schedule for Website.pdf" (79 classes incl. preschool AM classes, per-class ampm, Sat Intermediate 45 min). term blanked. Rates: Tots/Young 3's 30min $75; Gym I/II 45min $90; 55min $90; Advanced 85min $120. Printable PDF -> new public PDF. Heading "Class schedule".
 - Sheet parser accepts optional Length/Price columns; template CSV regenerated.
 - All-Star Cheer removed (CHEER_TRACKS now 1 item); nav/quick link/tile "Cheer Tumble"; Cheer page rebuilt (Cheer Tumble card + Class Times card -> /class-schedule); meta/schema/llms/index.html no longer mention all-star.
+- 2026-12-15: User confirmed staff form emails are arriving with new SMTP password - resolved.
