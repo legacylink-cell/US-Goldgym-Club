@@ -492,6 +492,7 @@ export const EVENT_CATEGORIES = {
   clinic: { label: "Clinics", color: "#A855F7" },
   camp: { label: "Camps", color: "#4EA8FF" },
   special_event: { label: "Special Events", color: "#C77DFF" },
+  closed: { label: "Closed / Canceled", color: "#DCD8E4" },
 };
 
 export const ANNOUNCEMENT =

@@ -538,6 +538,8 @@ def _gcal_description(raw: str) -> tuple[str, str]:
 
 def _gcal_category(title: str) -> str:
     t = (title or "").lower()
+    if any(w in t for w in ("closed", "closure", "cancel")):
+        return "closed"
     if "open gym" in t:
         return "open_gym"
     if "clinic" in t:
