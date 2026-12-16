@@ -2,17 +2,19 @@ import { useState } from "react";
 import { Send, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import api, { formatApiError } from "@/lib/api";
+import { useSpamGuard } from "@/lib/spamGuard";
 
 export const NewsletterSignup = ({ compact = false }) => {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
+  const { honeypot, guard } = useSpamGuard();
 
   const submit = async (e) => {
     e.preventDefault();
     if (!email.trim()) return;
     setLoading(true);
     try {
-      const { data } = await api.post("/newsletter", { email });
+      const { data } = await api.post("/newsletter", { email, ...guard() });
       toast.success(data.message);
       setEmail("");
     } catch (err) {
@@ -23,7 +25,8 @@ export const NewsletterSignup = ({ compact = false }) => {
   };
 
   return (
-    <form onSubmit={submit} className="flex w-full max-w-md gap-0" data-testid="newsletter-form">
+    <form onSubmit={submit} className="relative flex w-full max-w-md gap-0" data-testid="newsletter-form">
+      {honeypot}
       <input
         type="email"
         required

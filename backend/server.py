@@ -25,6 +25,7 @@ import bleach
 import httpx
 import icalendar
 import mailer
+import spam
 import recurring_ical_events
 from zoneinfo import ZoneInfo
 
@@ -200,6 +201,8 @@ class LeadInput(BaseModel):
     program: str
     frequency: Optional[str] = ""
     message: Optional[str] = ""
+    website: Optional[str] = ""          # honeypot - real visitors never see or fill it
+    elapsed_ms: Optional[int] = None
 
 
 class ContactInput(BaseModel):
@@ -208,6 +211,8 @@ class ContactInput(BaseModel):
     phone: Optional[str] = ""
     topic: str
     message: str
+    website: Optional[str] = ""          # honeypot - real visitors never see or fill it
+    elapsed_ms: Optional[int] = None
 
 
 class ClientErrorInput(BaseModel):
@@ -221,6 +226,8 @@ class ClientErrorInput(BaseModel):
 class NewsletterInput(BaseModel):
     email: EmailStr
     name: Optional[str] = ""
+    website: Optional[str] = ""          # honeypot - real visitors never see or fill it
+    elapsed_ms: Optional[int] = None
 
 
 class AnalyticsEventInput(BaseModel):
@@ -310,24 +317,35 @@ async def refresh(request: Request, response: Response):
         raise HTTPException(status_code=401, detail="Invalid refresh token")
 
 
+GUARD_FIELDS = {"website", "elapsed_ms"}
+NOT_SPAM = {"spam": {"$ne": True}}
+SPAM_COLLECTIONS = {"leads": "leads", "contacts": "contacts", "newsletter": "newsletter_subscribers"}
+
+
 # ---------------- Leads (Request Pricing) ----------------
 @api_router.post("/leads")
 async def create_lead(data: LeadInput, background: BackgroundTasks):
-    doc = data.model_dump()
+    if spam.is_bot(data.website, data.elapsed_ms):
+        return {"id": "", "message": "Request received"}
+    doc = data.model_dump(exclude=GUARD_FIELDS)
     doc["created_at"] = datetime.now(timezone.utc).isoformat()
     doc["status"] = "new"
+    reason = spam.spam_reason(data.name, f"{data.message} {data.child_name}")
+    if reason:
+        doc.update(spam=True, spam_reason=reason)
     res = await db.leads.insert_one(doc)
-    background.add_task(mailer.notify_staff, "lead", {
-        "Name": data.name, "Email": data.email, "Phone": data.phone,
-        "Child": data.child_name, "Child age": data.child_age,
-        "Program": data.program, "Frequency": data.frequency, "Message": data.message,
-    }, data.email)
+    if not reason:
+        background.add_task(mailer.notify_staff, "lead", {
+            "Name": data.name, "Email": data.email, "Phone": data.phone,
+            "Child": data.child_name, "Child age": data.child_age,
+            "Program": data.program, "Frequency": data.frequency, "Message": data.message,
+        }, data.email)
     return {"id": str(res.inserted_id), "message": "Request received"}
 
 
 @api_router.get("/admin/leads")
 async def list_leads(admin: dict = Depends(require_admin)):
-    docs = await db.leads.find().sort("created_at", -1).to_list(1000)
+    docs = await db.leads.find(NOT_SPAM).sort("created_at", -1).to_list(1000)
     for d in docs:
         d["id"] = str(d.pop("_id"))
     return docs
@@ -336,14 +354,20 @@ async def list_leads(admin: dict = Depends(require_admin)):
 # ---------------- Contact ----------------
 @api_router.post("/contact")
 async def create_contact(data: ContactInput, background: BackgroundTasks):
-    doc = data.model_dump()
+    if spam.is_bot(data.website, data.elapsed_ms):
+        return {"id": "", "message": "Message sent"}
+    doc = data.model_dump(exclude=GUARD_FIELDS)
     doc["created_at"] = datetime.now(timezone.utc).isoformat()
     doc["status"] = "new"
+    reason = spam.spam_reason(data.name, data.message)
+    if reason:
+        doc.update(spam=True, spam_reason=reason)
     res = await db.contacts.insert_one(doc)
-    background.add_task(mailer.notify_staff, "contact", {
-        "Topic": data.topic, "Name": data.name, "Email": data.email,
-        "Phone": data.phone, "Message": data.message,
-    }, data.email)
+    if not reason:
+        background.add_task(mailer.notify_staff, "contact", {
+            "Topic": data.topic, "Name": data.name, "Email": data.email,
+            "Phone": data.phone, "Message": data.message,
+        }, data.email)
     return {"id": str(res.inserted_id), "message": "Message sent"}
 
 
@@ -361,22 +385,25 @@ async def report_client_error(data: ClientErrorInput):
 # ---------------- Newsletter / Email List ----------------
 @api_router.post("/newsletter")
 async def subscribe_newsletter(data: NewsletterInput, background: BackgroundTasks):
+    if spam.is_bot(data.website, data.elapsed_ms):
+        return {"message": "You're on the list!", "already": False}
     email = data.email.lower()
     existing = await db.newsletter_subscribers.find_one({"email": email})
     if existing:
         return {"message": "You're already on the list!", "already": True}
-    await db.newsletter_subscribers.insert_one({
-        "email": email,
-        "name": data.name or "",
-        "created_at": datetime.now(timezone.utc).isoformat(),
-    })
-    background.add_task(mailer.notify_staff, "newsletter", {"Email": email, "Name": data.name or ""}, email)
+    reason = spam.spam_reason(data.name)
+    doc = {"email": email, "name": data.name or "", "created_at": datetime.now(timezone.utc).isoformat()}
+    if reason:
+        doc.update(spam=True, spam_reason=reason)
+    await db.newsletter_subscribers.insert_one(doc)
+    if not reason:
+        background.add_task(mailer.notify_staff, "newsletter", {"Email": email, "Name": data.name or ""}, email)
     return {"message": "You're on the list!", "already": False}
 
 
 @api_router.get("/admin/newsletter")
 async def list_newsletter(admin: dict = Depends(require_admin)):
-    docs = await db.newsletter_subscribers.find().sort("created_at", -1).to_list(2000)
+    docs = await db.newsletter_subscribers.find(NOT_SPAM).sort("created_at", -1).to_list(2000)
     for d in docs:
         d["id"] = str(d.pop("_id"))
     return docs
@@ -384,7 +411,7 @@ async def list_newsletter(admin: dict = Depends(require_admin)):
 
 @api_router.get("/admin/contacts")
 async def list_contacts(admin: dict = Depends(require_admin)):
-    docs = await db.contacts.find().sort("created_at", -1).to_list(1000)
+    docs = await db.contacts.find(NOT_SPAM).sort("created_at", -1).to_list(1000)
     for d in docs:
         d["id"] = str(d.pop("_id"))
     return docs
@@ -474,14 +501,62 @@ async def delete_item(kind: str, item_id: str, admin: dict = Depends(require_adm
     return {"ok": True, "deleted": item_id}
 
 
+class BulkDeleteInput(BaseModel):
+    ids: List[str]
+
+
+@api_router.post("/admin/{kind}/bulk-delete")
+async def bulk_delete(kind: str, data: BulkDeleteInput, admin: dict = Depends(require_admin)):
+    if kind not in STATUS_COLLECTIONS:
+        raise HTTPException(status_code=404, detail="Unknown list")
+    try:
+        oids = [ObjectId(i) for i in data.ids]
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid id")
+    res = await db[STATUS_COLLECTIONS[kind]].delete_many({"_id": {"$in": oids}})
+    return {"ok": True, "deleted": res.deleted_count}
+
+
+@api_router.get("/admin/spam")
+async def list_spam(admin: dict = Depends(require_admin)):
+    out = []
+    for kind, coll in SPAM_COLLECTIONS.items():
+        for d in await db[coll].find({"spam": True}).sort("created_at", -1).to_list(1000):
+            d["id"] = str(d.pop("_id"))
+            d["kind"] = kind
+            out.append(d)
+    out.sort(key=lambda d: d.get("created_at", ""), reverse=True)
+    return out
+
+
+class SpamInput(BaseModel):
+    spam: bool
+
+
+@api_router.patch("/admin/{kind}/{item_id}/spam")
+async def set_spam(kind: str, item_id: str, data: SpamInput, admin: dict = Depends(require_admin)):
+    if kind not in SPAM_COLLECTIONS:
+        raise HTTPException(status_code=404, detail="Unknown list")
+    try:
+        oid = ObjectId(item_id)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid id")
+    update = {"$set": {"spam": True, "spam_reason": "Marked by admin"}} if data.spam else {"$unset": {"spam": "", "spam_reason": ""}}
+    res = await db[SPAM_COLLECTIONS[kind]].update_one({"_id": oid}, update)
+    if res.matched_count == 0:
+        raise HTTPException(status_code=404, detail="Item not found")
+    return {"ok": True, "spam": data.spam}
+
+
 @api_router.get("/admin/stats")
 async def admin_stats(admin: dict = Depends(require_admin)):
     return {
-        "leads": await db.leads.count_documents({}),
-        "contacts": await db.contacts.count_documents({}),
+        "leads": await db.leads.count_documents(NOT_SPAM),
+        "contacts": await db.contacts.count_documents(NOT_SPAM),
         "bookings": await db.bookings.count_documents({}),
         "parents": await db.users.count_documents({"role": "parent"}),
-        "subscribers": await db.newsletter_subscribers.count_documents({}),
+        "subscribers": await db.newsletter_subscribers.count_documents(NOT_SPAM),
+        "spam": sum([await db[c].count_documents({"spam": True}) for c in SPAM_COLLECTIONS.values()]),
     }
 
 
@@ -824,13 +899,13 @@ async def get_analytics(days: int = 30, admin: dict = Depends(require_admin)):
     pv_by_day = {r["_id"]: r["count"] for r in pv_day}
 
     lead_day = await agg(db.leads, [
-        {"$match": {"created_at": {"$gte": cutoff}}},
+        {"$match": {"created_at": {"$gte": cutoff}, **NOT_SPAM}},
         {"$group": {"_id": {"$substrCP": ["$created_at", 0, 10]}, "count": {"$sum": 1}}},
     ])
     leads_by_day = {r["_id"]: r["count"] for r in lead_day}
 
     sub_day = await agg(db.newsletter_subscribers, [
-        {"$match": {"created_at": {"$gte": cutoff}}},
+        {"$match": {"created_at": {"$gte": cutoff}, **NOT_SPAM}},
         {"$group": {"_id": {"$substrCP": ["$created_at", 0, 10]}, "count": {"$sum": 1}}},
     ])
     subs_by_day = {r["_id"]: r["count"] for r in sub_day}
@@ -841,16 +916,16 @@ async def get_analytics(days: int = 30, admin: dict = Depends(require_admin)):
         series.append({"date": d, "pageviews": pv_by_day.get(d, 0),
                        "leads": leads_by_day.get(d, 0), "signups": subs_by_day.get(d, 0)})
 
-    total_leads = await db.leads.count_documents({"created_at": {"$gte": cutoff}})
-    total_signups = await db.newsletter_subscribers.count_documents({"created_at": {"$gte": cutoff}})
+    total_leads = await db.leads.count_documents({"created_at": {"$gte": cutoff}, **NOT_SPAM})
+    total_signups = await db.newsletter_subscribers.count_documents({"created_at": {"$gte": cutoff}, **NOT_SPAM})
 
     # previous period (for trend arrows)
     prev_win = {"$gte": prev_start, "$lt": cutoff}
     prev_pageviews = await db.analytics_events.count_documents({"type": "pageview", "created_at": prev_win, **local_only})
     prev_sessions = await db.analytics_events.distinct("session_id", {"created_at": prev_win, **local_only})
     prev_unique = len([s for s in prev_sessions if s])
-    prev_leads = await db.leads.count_documents({"created_at": prev_win})
-    prev_signups = await db.newsletter_subscribers.count_documents({"created_at": prev_win})
+    prev_leads = await db.leads.count_documents({"created_at": prev_win, **NOT_SPAM})
+    prev_signups = await db.newsletter_subscribers.count_documents({"created_at": prev_win, **NOT_SPAM})
     totals_prev = {
         "pageviews": prev_pageviews,
         "unique_visitors": prev_unique,
@@ -900,8 +975,8 @@ async def get_analytics(days: int = 30, admin: dict = Depends(require_admin)):
     wk2 = (now - timedelta(days=14)).isoformat()
     subs_this = await db.analytics_events.count_documents({"type": "conversion", "created_at": {"$gte": wk1}, **local_only})
     subs_prev = await db.analytics_events.count_documents({"type": "conversion", "created_at": {"$gte": wk2, "$lt": wk1}, **local_only})
-    leads_this = await db.leads.count_documents({"created_at": {"$gte": wk1}})
-    leads_prev = await db.leads.count_documents({"created_at": {"$gte": wk2, "$lt": wk1}})
+    leads_this = await db.leads.count_documents({"created_at": {"$gte": wk1}, **NOT_SPAM})
+    leads_prev = await db.leads.count_documents({"created_at": {"$gte": wk2, "$lt": wk1}, **NOT_SPAM})
     alerts = []
     if subs_prev >= 2 and subs_this <= subs_prev * 0.7:
         drop = round((subs_prev - subs_this) / subs_prev * 100)
@@ -984,7 +1059,7 @@ async def export_csv(kind: str, admin: dict = Depends(require_admin)):
     if kind not in configs:
         raise HTTPException(status_code=404, detail="Unknown export type")
     coll, fields = configs[kind]
-    docs = await coll.find().sort("created_at", -1).to_list(10000)
+    docs = await coll.find(NOT_SPAM).sort("created_at", -1).to_list(10000)
 
     buf = io.StringIO()
     writer = csv.writer(buf)

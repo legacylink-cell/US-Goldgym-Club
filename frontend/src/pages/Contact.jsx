@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Phone, Mail, MapPin, Clock } from "lucide-react";
 import api, { formatApiError } from "@/lib/api";
 import { trackConversion } from "@/lib/analytics";
+import { useSpamGuard } from "@/lib/spamGuard";
 import { PageHero } from "@/components/common/PageHero";
 import { Reveal, SectionHeading } from "@/components/common/Reveal";
 import { IMG, BUSINESS, CONTACT_TOPICS } from "@/data/site";
@@ -25,13 +26,14 @@ const Contact = () => {
     message: subject ? `I'm interested in: ${subject}\n\n` : "",
   });
   const [loading, setLoading] = useState(false);
+  const { honeypot, guard } = useSpamGuard();
   const upd = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   const submit = async (e) => {
     e.preventDefault();
     setLoading(true);
     try {
-      await api.post("/contact", form);
+      await api.post("/contact", { ...form, ...guard() });
       trackConversion("contact_submitted");
       toast.success("Message sent! We'll be in touch soon.");
       setForm({ name: "", email: "", phone: "", topic: "General Inquiry", message: "" });
@@ -106,6 +108,7 @@ const Contact = () => {
               <p className="text-white/45 text-sm text-center">
                 Prefer the phone? Our front desk is happy to answer questions on the spot.
               </p>
+              {honeypot}
             </form>
           </Reveal>
 

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import api, { formatApiError } from "@/lib/api";
 import { trackConversion } from "@/lib/analytics";
+import { useSpamGuard } from "@/lib/spamGuard";
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
@@ -12,6 +13,7 @@ import { Label } from "@/components/ui/label";
 export const QuoteRequestDialog = ({ program, trigger }) => {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const { honeypot, guard } = useSpamGuard();
   const [form, setForm] = useState({
     name: "", email: "", phone: "", child_name: "", child_age: "", frequency: "", message: "",
   });
@@ -22,7 +24,7 @@ export const QuoteRequestDialog = ({ program, trigger }) => {
     e.preventDefault();
     setLoading(true);
     try {
-      await api.post("/leads", { ...form, program });
+      await api.post("/leads", { ...form, program, ...guard() });
       trackConversion("pricing_submitted");
       toast.success("Request received! Our team will reach out with pricing shortly.");
       setOpen(false);
@@ -85,6 +87,7 @@ export const QuoteRequestDialog = ({ program, trigger }) => {
           >
             {loading ? "Sending..." : "Send Request"}
           </button>
+          {honeypot}
         </form>
       </DialogContent>
     </Dialog>

@@ -4,7 +4,7 @@ import api from "@/lib/api";
 import { useAuth } from "@/context/AuthContext";
 import { BUSINESS } from "@/data/site";
 import { AdminReminders } from "@/components/admin/AdminReminders";
-import { Ticket, MessageSquare, Inbox, Mail, LogOut, Download, Trash2, Check, Clock } from "lucide-react";
+import { Ticket, MessageSquare, Inbox, Mail, LogOut, Download, Trash2, Check, Clock, ShieldAlert } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import AnalyticsPanel from "@/components/admin/AnalyticsPanel";
+import { RowActions, BulkBar, ConfirmDialog, SelectableTable } from "@/components/admin/AdminRowTools";
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
@@ -21,7 +22,11 @@ const AdminDashboard = () => {
   const [contacts, setContacts] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [subscribers, setSubscribers] = useState([]);
+  const [spamItems, setSpamItems] = useState([]);
   const [flt, setFlt] = useState("all");
+  const [tabValue, setTabValue] = useState("analytics");
+  const [selected, setSelected] = useState(new Set());
+  const [confirm, setConfirm] = useState(null);
 
   const loadAll = () => {
     api.get("/admin/stats").then(({ data }) => setStats(data));
@@ -29,7 +34,73 @@ const AdminDashboard = () => {
     api.get("/admin/contacts").then(({ data }) => setContacts(data));
     api.get("/admin/bookings").then(({ data }) => setBookings(data));
     api.get("/admin/newsletter").then(({ data }) => setSubscribers(data));
+    api.get("/admin/spam").then(({ data }) => setSpamItems(data));
   };
+
+  const changeTab = (v) => {
+    setTabValue(v);
+    setFlt("all");
+    setSelected(new Set());
+  };
+  const toggleOne = (id) => setSelected((prev) => {
+    const next = new Set(prev);
+    next.has(id) ? next.delete(id) : next.add(id);
+    return next;
+  });
+  const toggleAll = (ids, on) => setSelected(on ? new Set(ids) : new Set());
+
+  const plural = (n) => (n === 1 ? "this entry" : `these ${n} entries`);
+
+  // items: [{ kind, id }]
+  const askDelete = (items) => setConfirm({
+    title: `Delete ${plural(items.length)}?`,
+    description: "Deleted entries are removed for good and cannot be recovered.",
+    cta: "Delete",
+    onConfirm: async () => {
+      setConfirm(null);
+      const byKind = items.reduce((acc, i) => ({ ...acc, [i.kind]: [...(acc[i.kind] || []), i.id] }), {});
+      try {
+        await Promise.all(Object.entries(byKind).map(([kind, ids]) =>
+          ids.length === 1 ? api.delete(`/admin/${kind}/${ids[0]}`) : api.post(`/admin/${kind}/bulk-delete`, { ids })
+        ));
+        toast.success(items.length === 1 ? "Entry deleted" : `${items.length} entries deleted`);
+      } catch {
+        toast.error("Could not delete everything. Please try again.");
+      }
+      setSelected(new Set());
+      loadAll();
+    },
+  });
+
+  const setSpam = async (items, spam) => {
+    try {
+      await Promise.all(items.map((i) => api.patch(`/admin/${i.kind}/${i.id}/spam`, { spam })));
+      toast.success(spam ? "Moved to Spam" : "Moved back to the inbox");
+    } catch {
+      toast.error("Could not update. Please try again.");
+    }
+    setSelected(new Set());
+    loadAll();
+  };
+
+  const picked = (kind) => [...selected].map((id) => ({ kind: kind || spamItems.find((x) => x.id === id)?.kind, id }));
+  const bulk = (kind, spamLabel) => (
+    <BulkBar
+      count={selected.size}
+      onDelete={() => askDelete(picked(kind))}
+      onSpam={kind !== "bookings" ? () => setSpam(picked(kind), !!kind) : null}
+      spamLabel={spamLabel}
+      onClear={() => setSelected(new Set())}
+    />
+  );
+  const sel = { selected, onToggle: toggleOne, onToggleAll: toggleAll };
+  const actions = (kind, item) => (
+    <RowActions
+      id={item.id}
+      onDelete={() => askDelete([{ kind, id: item.id }])}
+      onSpam={kind !== "bookings" ? () => setSpam([{ kind, id: item.id }], true) : null}
+    />
+  );
 
   useEffect(() => {
     loadAll();
@@ -45,19 +116,6 @@ const AdminDashboard = () => {
     } catch {
       setters[kind]((prev) => prev.map((r) => (r.id === item.id ? { ...r, contact_status: statusOf(item) } : r)));
       toast.error("Could not update status. Please try again.");
-    }
-  };
-
-  const removeItem = async (kind, item, label) => {
-    if (!window.confirm(`Delete this entry${label ? ` from ${label}` : ""}? This cannot be undone.`)) return;
-    const prev = { leads, contacts, bookings, newsletter: subscribers }[kind];
-    setters[kind]((rows) => rows.filter((r) => r.id !== item.id));
-    try {
-      await api.delete(`/admin/${kind}/${item.id}`);
-      toast.success("Entry deleted");
-    } catch {
-      setters[kind](prev);
-      toast.error("Could not delete. Please try again.");
     }
   };
 
@@ -155,13 +213,16 @@ const AdminDashboard = () => {
           </AlertDialog>
         </div>
 
-        <Tabs defaultValue="analytics">
+        <Tabs value={tabValue} onValueChange={changeTab}>
           <TabsList className="bg-ink/5 border border-ink/10 rounded-none p-1 flex-wrap h-auto">
             <TabsTrigger value="analytics" className={tab} data-testid="admin-tab-analytics">Insights</TabsTrigger>
             <TabsTrigger value="leads" className={tab} data-testid="admin-tab-leads">Pricing Requests</TabsTrigger>
             <TabsTrigger value="contacts" className={tab} data-testid="admin-tab-contacts">Messages</TabsTrigger>
             <TabsTrigger value="bookings" className={tab} data-testid="admin-tab-bookings">Bookings</TabsTrigger>
             <TabsTrigger value="subscribers" className={tab} data-testid="admin-tab-subscribers">Email List</TabsTrigger>
+            <TabsTrigger value="spam" className={tab} data-testid="admin-tab-spam">
+              <ShieldAlert className="w-3.5 h-3.5 mr-1" /> Spam ({spamItems.length})
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="analytics" className="mt-6">
@@ -169,8 +230,9 @@ const AdminDashboard = () => {
           </TabsContent>
 
           <TabsContent value="leads" className="mt-6">
-            <FollowUpFilter list={leads} value={flt} onChange={setFlt} testid="filter-leads" />
-            <Table headers={["Received", "Follow-up", "Name", "Contact", "Program", "Child / Freq", "Message", ""]} rows={applyFilter(leads, flt).map((l) => [
+            <FollowUpFilter list={leads} value={flt} onChange={(v) => { setFlt(v); setSelected(new Set()); }} testid="filter-leads" />
+            {bulk("leads", "Mark as spam")}
+            <SelectableTable {...sel} headers={["Received", "Follow-up", "Name", "Contact", "Program", "Child / Freq", "Message", ""]} rows={applyFilter(leads, flt).map((l) => ({ id: l.id, cells: [
               <When iso={l.created_at} />,
               <StatusToggle item={l} onToggle={() => toggleStatus("leads", l)} />,
               l.name,
@@ -178,26 +240,28 @@ const AdminDashboard = () => {
               l.program,
               <span>{l.child_name} {l.child_age && `(${l.child_age})`}<br /><span className="text-ink/50">{l.frequency}</span></span>,
               l.message,
-              <RemoveBtn onClick={() => removeItem("leads", l, "pricing requests")} id={l.id} />,
-            ])} testid="admin-leads-table" empty="No pricing requests yet." />
+              actions("leads", l),
+            ] }))} testid="admin-leads-table" empty="No pricing requests yet." />
           </TabsContent>
 
           <TabsContent value="contacts" className="mt-6">
-            <FollowUpFilter list={contacts} value={flt} onChange={setFlt} testid="filter-contacts" />
-            <Table headers={["Received", "Follow-up", "Name", "Contact", "Topic", "Message", ""]} rows={applyFilter(contacts, flt).map((c) => [
+            <FollowUpFilter list={contacts} value={flt} onChange={(v) => { setFlt(v); setSelected(new Set()); }} testid="filter-contacts" />
+            {bulk("contacts", "Mark as spam")}
+            <SelectableTable {...sel} headers={["Received", "Follow-up", "Name", "Contact", "Topic", "Message", ""]} rows={applyFilter(contacts, flt).map((c) => ({ id: c.id, cells: [
               <When iso={c.created_at} />,
               <StatusToggle item={c} onToggle={() => toggleStatus("contacts", c)} />,
               c.name,
               <span>{c.email}<br /><span className="text-ink/50">{c.phone}</span></span>,
               c.topic,
               c.message,
-              <RemoveBtn onClick={() => removeItem("contacts", c, "messages")} id={c.id} />,
-            ])} testid="admin-contacts-table" empty="No messages yet." />
+              actions("contacts", c),
+            ] }))} testid="admin-contacts-table" empty="No messages yet." />
           </TabsContent>
 
           <TabsContent value="bookings" className="mt-6">
-            <FollowUpFilter list={bookings} value={flt} onChange={setFlt} testid="filter-bookings" />
-            <Table headers={["Received", "Follow-up", "Parent", "Type", "Item", "Date", "Kids", "Waiver", ""]} rows={applyFilter(bookings, flt).map((b) => [
+            <FollowUpFilter list={bookings} value={flt} onChange={(v) => { setFlt(v); setSelected(new Set()); }} testid="filter-bookings" />
+            {bulk("bookings")}
+            <SelectableTable {...sel} headers={["Received", "Follow-up", "Parent", "Type", "Item", "Date", "Kids", "Waiver", ""]} rows={applyFilter(bookings, flt).map((b) => ({ id: b.id, cells: [
               <When iso={b.created_at} />,
               <StatusToggle item={b} onToggle={() => toggleStatus("bookings", b)} />,
               <span>{b.user_name}<br /><span className="text-ink/50">{b.user_email}</span></span>,
@@ -206,36 +270,45 @@ const AdminDashboard = () => {
               <span>{b.date}<br /><span className="text-ink/50">{b.time_slot}</span></span>,
               b.num_kids,
               <span className="text-emerald-600 font-semibold">{b.waiver_signed_name}</span>,
-              <RemoveBtn onClick={() => removeItem("bookings", b, "bookings")} id={b.id} />,
-            ])} testid="admin-bookings-table" empty="No bookings yet." />
+              actions("bookings", b),
+            ] }))} testid="admin-bookings-table" empty="No bookings yet." />
           </TabsContent>
 
           <TabsContent value="subscribers" className="mt-6">
-            <FollowUpFilter list={subscribers} value={flt} onChange={setFlt} testid="filter-subscribers" />
-            <Table headers={["Joined", "Follow-up", "Email", "Name", ""]} rows={applyFilter(subscribers, flt).map((s) => [
+            <FollowUpFilter list={subscribers} value={flt} onChange={(v) => { setFlt(v); setSelected(new Set()); }} testid="filter-subscribers" />
+            {bulk("newsletter", "Mark as spam")}
+            <SelectableTable {...sel} headers={["Joined", "Follow-up", "Email", "Name", ""]} rows={applyFilter(subscribers, flt).map((s) => ({ id: s.id, cells: [
               <When iso={s.created_at} />,
               <StatusToggle item={s} onToggle={() => toggleStatus("newsletter", s)} />,
               s.email,
               s.name || "-",
-              <RemoveBtn onClick={() => removeItem("newsletter", s, "the email list")} id={s.id} />,
-            ])} testid="admin-subscribers-table" empty="No email subscribers yet." />
+              actions("newsletter", s),
+            ] }))} testid="admin-subscribers-table" empty="No email subscribers yet." />
+          </TabsContent>
+
+          <TabsContent value="spam" className="mt-6">
+            <p className="text-ink/60 text-sm mb-4 max-w-3xl" data-testid="spam-help">
+              Forms that look like marketing or spam land here instead of your inbox, and no staff email is sent.
+              If something real was caught, click <span className="font-bold">Not spam</span> to move it back.
+            </p>
+            {bulk(null, "Not spam")}
+            <SelectableTable {...sel} headers={["Received", "Form", "From", "Details", "Why flagged", ""]} rows={spamItems.map((x) => ({ id: x.id, cells: [
+              <When iso={x.created_at} />,
+              <span className="uppercase text-xs font-bold text-ink/60 whitespace-nowrap">{SPAM_KIND_LABEL[x.kind]}</span>,
+              <span>{x.name || "-"}<br /><span className="text-ink/50">{x.email}</span></span>,
+              <span className="block max-w-md break-words">{x.message || x.topic || x.program || "-"}</span>,
+              <span className="text-amber-700 text-xs font-bold">{x.spam_reason}</span>,
+              <RowActions id={x.id} spamLabel="Not spam" onSpam={() => setSpam([{ kind: x.kind, id: x.id }], false)} onDelete={() => askDelete([{ kind: x.kind, id: x.id }])} />,
+            ] }))} testid="admin-spam-table" empty="No spam caught. Nice and clean." />
           </TabsContent>
         </Tabs>
       </div>
+      <ConfirmDialog confirm={confirm} onClose={() => setConfirm(null)} />
     </div>
   );
 };
 
-const RemoveBtn = ({ onClick, id }) => (
-  <button
-    onClick={onClick}
-    title="Delete entry"
-    data-testid={`delete-row-${id}`}
-    className="text-ink/30 hover:text-red-600 transition-colors p-1"
-  >
-    <Trash2 className="w-4 h-4" />
-  </button>
-);
+const SPAM_KIND_LABEL = { leads: "Pricing request", contacts: "Message", newsletter: "Email list" };
 
 const statusOf = (item) => (item.contact_status === "contacted" ? "contacted" : "new");
 
@@ -316,29 +389,6 @@ const StatBox = ({ icon: Icon, label, value }) => (
     <Icon className="w-6 h-6 text-lime mb-3" />
     <div className="font-display text-4xl text-ink leading-none">{value}</div>
     <div className="text-ink/50 text-xs uppercase tracking-wide mt-1">{label}</div>
-  </div>
-);
-
-const Table = ({ headers, rows, testid, empty }) => (
-  <div className="border border-ink/10 bg-white overflow-x-auto" data-testid={testid}>
-    {rows.length === 0 ? (
-      <div className="p-10 text-center text-ink/50">{empty}</div>
-    ) : (
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="bg-ink/5 text-left">
-            {headers.map((h) => <th key={h} className="px-4 py-3 text-ink/50 uppercase text-xs tracking-wide font-bold whitespace-nowrap">{h}</th>)}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <tr key={i} className="border-t border-ink/10 text-ink/80 align-top">
-              {r.map((cell, j) => <td key={j} className="px-4 py-3">{cell}</td>)}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    )}
   </div>
 );
 

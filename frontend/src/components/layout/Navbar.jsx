@@ -11,6 +11,52 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
+const HoverMenu = ({ link, active }) => {
+  const [open, setOpen] = useState(false);
+  const location = useLocation();
+  useEffect(() => setOpen(false), [location.pathname]);
+  const slug = link.label.toLowerCase();
+  return (
+    <div
+      className="relative"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
+      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}
+    >
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-expanded={open}
+        aria-haspopup="true"
+        className={`px-4 py-2 text-sm font-semibold uppercase tracking-wide hover:text-lime flex items-center gap-1 outline-none transition-colors ${active || open ? "text-lime" : "text-white/80"}`}
+        data-testid={`nav-${slug}-trigger`}
+      >
+        {link.label}
+        <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+      </button>
+      <div
+        className={`absolute left-0 top-full pt-2 transition-[opacity,transform] duration-150 ${open ? "opacity-100 translate-y-0" : "opacity-0 -translate-y-1 pointer-events-none"}`}
+        data-testid={`nav-${slug}-menu`}
+      >
+        <div className="min-w-[13rem] bg-ink border border-white/15 py-1.5 shadow-2xl">
+          {link.children.map((c) => (
+            <Link
+              key={c.to}
+              to={c.to}
+              tabIndex={open ? 0 : -1}
+              className={`block px-4 py-2.5 uppercase text-xs tracking-wide font-semibold transition-colors hover:bg-lime hover:text-ink focus:bg-lime focus:text-ink outline-none ${location.pathname === c.to ? "text-lime" : "text-white"}`}
+              data-testid={`nav-link-${c.to}`}
+            >
+              {c.label}
+            </Link>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};
+
 // Set to true to bring back the Parent Login / dashboard entry points in the nav.
 const SHOW_PARENT_LOGIN = false;
 
@@ -50,26 +96,7 @@ export const Navbar = () => {
         <div className="hidden lg:flex items-center gap-1">
           {NAV_LINKS.map((link) =>
             link.children ? (
-              <DropdownMenu key={link.label}>
-                <DropdownMenuTrigger
-                  className="px-4 py-2 text-sm font-semibold uppercase tracking-wide text-white/80 hover:text-lime flex items-center gap-1 outline-none"
-                  data-testid={`nav-${link.label.toLowerCase()}-trigger`}
-                >
-                  {link.label}
-                  <ChevronDown className="w-4 h-4" />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent className="bg-ink border border-white/15 text-white rounded-none">
-                  {link.children.map((c) => (
-                    <DropdownMenuItem
-                      key={c.to}
-                      asChild
-                      className="focus:bg-lime focus:text-ink cursor-pointer uppercase text-xs tracking-wide font-semibold"
-                    >
-                      <Link to={c.to} data-testid={`nav-link-${c.to}`}>{c.label}</Link>
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <HoverMenu key={link.label} link={link} active={link.children.some((c) => c.to === location.pathname)} />
             ) : (
               <Link
                 key={link.to}
@@ -128,7 +155,7 @@ export const Navbar = () => {
 
         <button
           className="lg:hidden text-white p-2"
-          onClick={() => setOpen((o) => !o)}
+          onClick={() => setOpen(true)}
           data-testid="nav-mobile-toggle"
           aria-label="Toggle menu"
         >
