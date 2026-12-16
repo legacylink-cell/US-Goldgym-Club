@@ -7,23 +7,31 @@ import {
 
 const actionBtn = "inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] uppercase font-bold tracking-wide border whitespace-nowrap transition-colors";
 
+const iconBtn = "inline-flex items-center justify-center w-8 h-8 border transition-colors";
+
 export const RowActions = ({ id, onDelete, onSpam, spamLabel = "Spam" }) => (
   <div className="flex items-center gap-1.5 justify-end">
     {onSpam && (
       <button
         onClick={onSpam}
-        className={`${actionBtn} border-ink/15 text-ink/60 hover:border-amber-500 hover:text-amber-700`}
+        title={spamLabel === "Spam" ? "Mark as spam" : "Not spam - move back"}
+        aria-label={spamLabel === "Spam" ? "Mark as spam" : "Not spam"}
+        className={spamLabel === "Spam"
+          ? `${iconBtn} border-ink/15 text-ink/50 hover:border-amber-500 hover:text-amber-700`
+          : `${actionBtn} border-ink/15 text-ink/60 hover:border-emerald-500 hover:text-emerald-700`}
         data-testid={`spam-row-${id}`}
       >
-        {spamLabel === "Spam" ? <ShieldAlert className="w-3.5 h-3.5" /> : <ShieldCheck className="w-3.5 h-3.5" />} {spamLabel}
+        {spamLabel === "Spam" ? <ShieldAlert className="w-4 h-4" /> : <><ShieldCheck className="w-3.5 h-3.5" /> Not spam</>}
       </button>
     )}
     <button
       onClick={onDelete}
-      className={`${actionBtn} border-rose-200 text-rose-600 hover:bg-rose-600 hover:border-rose-600 hover:text-white`}
+      title="Delete"
+      aria-label="Delete"
+      className={`${iconBtn} border-rose-200 text-rose-600 hover:bg-rose-600 hover:border-rose-600 hover:text-white`}
       data-testid={`delete-row-${id}`}
     >
-      <Trash2 className="w-3.5 h-3.5" /> Delete
+      <Trash2 className="w-4 h-4" />
     </button>
   </div>
 );
@@ -103,7 +111,7 @@ export const SelectableTable = ({ headers, rows, testid, empty, selected, onTogg
                     data-testid={`select-row-${r.id}`}
                   />
                 </td>
-                {r.cells.map((cell, j) => <td key={j} className="px-4 py-3">{cell}</td>)}
+                {r.cells.map((cell, j) => <td key={j} className={`px-4 py-3 ${j === r.cells.length - 1 ? "pr-4 pl-2 w-px" : ""}`}>{cell}</td>)}
               </tr>
             ))}
           </tbody>
