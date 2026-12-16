@@ -874,3 +874,9 @@ bar top 796), scrollable day-tab strip, and 46px main CTAs. Three real issues we
 - Sheet parser accepts optional Length/Price columns; template CSV regenerated.
 - All-Star Cheer removed (CHEER_TRACKS now 1 item); nav/quick link/tile "Cheer Tumble"; Cheer page rebuilt (Cheer Tumble card + Class Times card -> /class-schedule); meta/schema/llms/index.html no longer mention all-star.
 - 2026-12-15: User confirmed staff form emails are arriving with new SMTP password - resolved.
+
+## 2026-12-16 - Hover menus, admin delete, spam filter
+- Navbar desktop dropdowns = custom HoverMenu (hover/click/Escape). Mobile toggle fixed.
+- Admin: row checkboxes, select-all, bulk bar (delete/mark spam), visible Delete + Spam per row, confirm dialog (AdminRowTools.jsx). New Spam tab with Not spam / delete.
+- Spam: backend/spam.py. Honeypot "website" + elapsed_ms<2500 -> silently dropped. Marketing words / 2+ links / link in name / foreign script -> saved spam=true, no staff email, excluded from lists/stats/analytics/exports. Endpoints: GET /admin/spam, PATCH /admin/{kind}/{id}/spam, POST /admin/{kind}/bulk-delete. Frontend hook lib/spamGuard.jsx on contact, quote, newsletter forms.
+- Open findings (iteration_17): missing elapsed_ms not treated as suspicious; spam-flagged newsletter row blocks later real signup with same email; QuoteRequestDialog unused (Request Pricing goes to /contact).

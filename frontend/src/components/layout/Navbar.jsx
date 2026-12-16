@@ -155,7 +155,7 @@ export const Navbar = () => {
 
         <button
           className="lg:hidden text-white p-2"
-          onClick={() => setOpen(true)}
+          onClick={() => setOpen((o) => !o)}
           data-testid="nav-mobile-toggle"
           aria-label="Toggle menu"
         >

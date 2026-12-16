@@ -1,0 +1,38 @@
+{
+  "summary": "Tested the desktop nav hover dropdowns, the backend spam filter (bot drop + spam flag), admin delete / bulk-delete / spam toggle endpoints, the admin UI row tools and Spam tab, and the real site forms. Backend: 17/17 pytest tests pass (new file test_spam_admin_tools.py, spam/bot payloads only, so no staff emails were sent). Frontend: all requested flows work. Hovering Programs or Events opens the menu with the right items. Moving the mouse down into the menu keeps it open, and clicking an item navigates (/college-recruits, /calendar). Moving away closes it. Clicking and pressing Enter also open it, and Escape closes it. Admin: checkboxes, select-all, bulk bar (count, delete, spam, clear), the confirm dialog (cancel keeps the rows, confirm removes them and updates the stat boxes), per-row Spam, Not spam (the item goes back to its tab) and bulk delete in the Spam tab all work. Bookings rows have no Spam button. Real forms: the contact form and the footer newsletter form both have a hidden, off-screen honeypot (tabIndex -1). One legit contact submission ('TEST - please ignore') was saved and the success toast showed; it has been deleted. A newsletter submit with the honeypot filled showed the success toast and saved nothing. Found 1 UI bug: the mobile menu X does not close the menu. Also, the quote dialog (QuoteRequestDialog) is not used anywhere on the site, so /api/leads cannot be reached from the UI.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "spam.spam_reason (POST /api/contact, /api/leads)", "issue": "False positives on real parent messages. URL_RE treats email domains as links, so 'email me at jane@gmail.com or call, also facebook.com/jane' is flagged as 'Multiple links'. One email address plus a single weak keyword such as 'business owner', 'loan', 'opt out' or 'betting' also gets flagged ('Marketing words'). Confirmed: 'I'm a small business owner ... see roanokecheer.com' was flagged. Possible fix: strip email addresses before counting URLs, and drop or weaken generic keywords like 'business owner' and 'opt out'."},
+      {"endpoint": "spam.is_bot", "issue": "When elapsed_ms is missing (None), the submission is not treated as a bot. A simple bot that POSTs JSON without elapsed_ms skips the time check, and the honeypot only helps if the bot fills a 'website' field. Consider treating a missing elapsed_ms as suspicious (flag it as spam rather than dropping it)."},
+      {"endpoint": "POST /api/newsletter", "issue": "A spam-flagged subscriber row still blocks that email: a later real signup with the same email gets 'already on the list' and stays in Spam. Also, spam_reason only checks the name, which the footer form never sends, so in practice newsletter spam is never flagged."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Navbar mobile toggle", "issue": "When the menu is open, the button shows an X icon, but its onClick is setOpen(true), so tapping X does not close the menu. Confirmed at 390px. Fix: onClick={() => setOpen(o => !o)}.", "selector": "[data-testid='nav-mobile-toggle']", "priority": "MEDIUM"}
+    ],
+    "integration_issues": [
+      {"flow": "Request Pricing quote dialog", "issue": "QuoteRequestDialog.jsx is not imported or used anywhere. The 'Request Pricing' buttons (for example cheer-request-pricing) link to /contact?topic=...&program=... instead. So the leads form with its honeypot cannot be reached in the UI, and the Pricing Requests tab can only fill through the API. Either reconnect the dialog or remove the dead code.", "affected_selectors": ["[data-testid='quote-form']", "[data-testid='cheer-request-pricing']"]}
+    ],
+    "design_issues": []
+  },
+  "test_report_links": ["/app/backend/tests/test_spam_admin_tools.py", "/app/test_reports/pytest/spam_admin_tools.xml"],
+  "action_items": [
+    "Fix the mobile menu X button so it closes the menu (Navbar.jsx line ~158: toggle instead of setOpen(true))",
+    "Reduce spam false positives: strip email addresses before counting URLs, and remove weak keywords ('business owner', 'opt out', 'loan', 'betting') or require stronger evidence",
+    "Optional: treat a missing elapsed_ms as suspicious; let a real newsletter signup replace an existing spam-flagged row with the same email",
+    "Decide whether the QuoteRequestDialog should be wired in (the review request expected it) or removed"
+  ],
+  "critical_code_review_comments": [
+    "backend_test.py (old file) has a hardcoded default BASE_URL and posts legit leads/contacts. Running it sends real staff emails, so do not run it blindly. The new test_spam_admin_tools.py is safe to run.",
+    "AdminDashboard setSpam fires one PATCH per item through Promise.all. That is fine for small selections; a bulk-spam endpoint would be cleaner.",
+    "The stats 'spam' count is returned but not shown in a StatBox. The tab label uses spamItems.length, which is fine."
+  ],
+  "updated_files": ["/app/backend/tests/test_spam_admin_tools.py"],
+  "success_rate": {"backend": "100% (17/17)", "frontend": "95% (all requested flows passed; 1 extra mobile bug found)"},
+  "seed_data_creation": "Created only TEST_ spam/bot entries plus one legit contact ('TEST - please ignore', test_ignore@example.com, which sent one staff email). All were deleted by id. The pre-existing 'Mark SEO' contact and 'Spam Lead' lead were left as they were. Final stats: leads 0, contacts 1, bookings 1, subscribers 0, spam 2.",
+  "retest_needed": false,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Use test_spam_admin_tools.py (serial: -n 0) for spam/admin regression; it uses only spam payloads, so no emails are sent. Admin login is at /login and redirects to /admin. Nav dropdowns are now a custom HoverMenu (opacity/pointer-events toggled, not Radix). The Request Pricing CTAs go to /contact, and QuoteRequestDialog is unused. Do not use Reset All Data."
+}
