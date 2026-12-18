@@ -18,10 +18,10 @@ export const RowActions = ({ id, onDelete, onSpam, spamLabel = "Spam" }) => (
         aria-label={spamLabel === "Spam" ? "Mark as spam" : "Not spam"}
         className={spamLabel === "Spam"
           ? `${iconBtn} border-ink/15 text-ink/50 hover:border-amber-500 hover:text-amber-700`
-          : `${actionBtn} border-ink/15 text-ink/60 hover:border-emerald-500 hover:text-emerald-700`}
+          : `${iconBtn} border-emerald-300 text-emerald-600 hover:bg-emerald-600 hover:border-emerald-600 hover:text-white`}
         data-testid={`spam-row-${id}`}
       >
-        {spamLabel === "Spam" ? <ShieldAlert className="w-4 h-4" /> : <><ShieldCheck className="w-3.5 h-3.5" /> Not spam</>}
+        {spamLabel === "Spam" ? <ShieldAlert className="w-4 h-4" /> : <ShieldCheck className="w-4 h-4" />}
       </button>
     )}
     <button

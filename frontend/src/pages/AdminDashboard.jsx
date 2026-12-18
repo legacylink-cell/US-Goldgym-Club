@@ -289,14 +289,14 @@ const AdminDashboard = () => {
           <TabsContent value="spam" className="mt-6">
             <p className="text-ink/60 text-sm mb-4 max-w-3xl" data-testid="spam-help">
               Forms that look like marketing or spam land here instead of your inbox, and no staff email is sent.
-              If something real was caught, click <span className="font-bold">Not spam</span> to move it back.
+              If something real was caught, click the green <span className="font-bold">Not spam</span> shield to move it back.
             </p>
             {bulk(null, "Not spam")}
             <SelectableTable {...sel} headers={["Received", "Form", "From", "Details", "Why flagged", ""]} rows={spamItems.map((x) => ({ id: x.id, cells: [
               <When iso={x.created_at} />,
               <span className="uppercase text-xs font-bold text-ink/60 whitespace-nowrap">{SPAM_KIND_LABEL[x.kind]}</span>,
-              <span>{x.name || "-"}<br /><span className="text-ink/50">{x.email}</span></span>,
-              <span className="block max-w-md break-words">{x.message || x.topic || x.program || "-"}</span>,
+              <span className="block max-w-[14rem] [overflow-wrap:anywhere]">{x.name || "-"}<br /><span className="text-ink/50">{x.email}</span></span>,
+              <span className="block max-w-sm [overflow-wrap:anywhere]">{x.message || x.topic || x.program || "-"}</span>,
               <span className="text-amber-700 text-xs font-bold">{x.spam_reason}</span>,
               <RowActions id={x.id} spamLabel="Not spam" onSpam={() => setSpam([{ kind: x.kind, id: x.id }], false)} onDelete={() => askDelete([{ kind: x.kind, id: x.id }])} />,
             ] }))} testid="admin-spam-table" empty="No spam caught. Nice and clean." />
